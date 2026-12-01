@@ -1,4 +1,4 @@
-/* ==================== PRODUCT DETAIL PAGE JS ==================== */
+﻿/* ==================== PRODUCT DETAIL PAGE JS ==================== */
 /* API Integration for product detail, related products, and reviews */
 
 // ==================== TAILWIND CONFIG ====================
@@ -153,7 +153,7 @@ function getRatingLabel(rating) {
     if (rating >= 5) return 'Cực kì hài lòng';
     if (rating >= 4) return 'Hài lòng';
     if (rating >= 3) return 'Bình thường';
-    if (rating >= 2) return 'Bình thường';
+    if (rating >= 2) return 'Thất Vọng';
     return 'Kém';
 }
 
@@ -403,12 +403,12 @@ async function fetchReviews(productId, page = 0, limit = 5) {
  */
 async function addToCart(skuId, quantity = 1) {
     try {
-        const token = typeof TokenHelper !== 'undefined' ? TokenHelper.getAccessToken() : localStorage.getItem('accessToken');
+        const token = typeof TokenHelper !== 'undefined' ? httpRequest.getAccessToken() : localStorage.getItem('accessToken');
         
         if (!token) {
             showToastNotification('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng', 'error');
             setTimeout(() => {
-                window.location.href = '/modules/auth/auth.html';
+                httpRequest.redirectToLogin();
             }, 1500);
             return false;
         }
@@ -435,7 +435,7 @@ async function addToCart(skuId, quantity = 1) {
             localStorage.removeItem('accessToken');
             localStorage.removeItem('refreshToken');
             setTimeout(() => {
-                window.location.href = '/modules/auth/auth.html';
+                httpRequest.redirectToLogin();
             }, 1500);
             return false;
         }
@@ -939,32 +939,15 @@ function updateLoadMoreButton() {
  * Render related products section
  */
 function renderRelatedProducts(products) {
-    if (!products || products.length === 0) return;
+    if (!products || products.length === 0) {
+        similarProductsCarousel.init([]);
+        return;
+    }
     
     productState.relatedProducts = products;
     
-    // Find the related products grid
-    const relatedGrid = document.querySelector('.grid.grid-cols-1.sm\\:grid-cols-2.lg\\:grid-cols-4.gap-4');
-    if (!relatedGrid) return;
-    
-    let productsHTML = '';
-    products.forEach(product => {
-        productsHTML += `
-            <a href="product-detail.html?slug=${product.slug}" class="bg-white dark:bg-surface-dark border border-gray-100 dark:border-gray-800 rounded-xl shadow-soft hover:shadow-lg transition group relative overflow-hidden">
-                <div class="p-4">
-                    <div class="aspect-[4/3] flex items-center justify-center mb-4 overflow-hidden">
-                        <img alt="${product.name}" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300" src="${product.imageUrl || '/assets/img/placeholder.png'}"/>
-                    </div>
-                    <div class="text-red-600 dark:text-red-400 text-xl font-bold italic mb-1">${formatPrice(product.price)}</div>
-                    <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 line-clamp-2 hover:text-primary dark:hover:text-primary cursor-pointer transition">
-                        ${product.name}
-                    </h3>
-                </div>
-            </a>
-        `;
-    });
-    
-    relatedGrid.innerHTML = productsHTML;
+    // Initialize carousel with products
+    similarProductsCarousel.init(products);
     
     // Update section title
     const sectionTitle = document.querySelector('.bg-primary.text-white.font-bold.text-lg');
@@ -1082,7 +1065,7 @@ window.handleBuyNow = async function() {
     if (!TokenHelper.isLoggedIn()) {
         showToastNotification('Vui lòng đăng nhập để mua hàng', 'error');
         setTimeout(() => {
-            window.location.href = '/modules/auth/auth.html';
+            httpRequest.redirectToLogin();
         }, 800);
         return;
     }
@@ -1091,11 +1074,12 @@ window.handleBuyNow = async function() {
         console.log('🚀 Calling checkout API directly...');
         
         // Get default address
-        const addressesUrl = `${window.API_BASE_URL}/api/customer-addresses`;
-        const addressesResponse = await httpRequest(addressesUrl, { method: 'GET' });
+        const addressesUrl = `/api/customer-addresses`;
+        const addressesResponse = await httpRequest.get(addressesUrl);
         console.log('📍 Addresses response:', addressesResponse);
         
-        const addresses = addressesResponse.payload || addressesResponse.data || addressesResponse || [];
+        const addressesBody = await addressesResponse.json();
+        const addresses = addressesBody.payload || addressesBody.data || addressesBody || [];
         const defaultAddress = addresses.find(addr => addr.isDefault) || addresses[0];
         
         if (!defaultAddress) {
@@ -1185,7 +1169,7 @@ function setupActionButtons() {
             if (!isLoggedIn) {
                 showToastNotification('Vui lòng đăng nhập để viết đánh giá', 'error');
                 setTimeout(() => {
-                    window.location.href = '/modules/auth/auth.html';
+                    httpRequest.redirectToLogin();
                 }, 1500);
                 return;
             }
@@ -1533,11 +1517,7 @@ async function loadProvinces() {
     try {
         console.log('📍 Loading provinces...');
         
-        const token = typeof TokenHelper !== 'undefined' ? TokenHelper.getAccessToken() : null;
-        const headers = { 'Content-Type': 'application/json' };
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        
-        const response = await fetch(`${window.API_BASE_URL || 'http://localhost:8080'}/api/locations`, { headers });
+        const response = await httpRequest.get('/api/locations');
         
         if (!response.ok) throw new Error('Failed to fetch provinces');
         
@@ -1570,14 +1550,7 @@ async function loadDistricts(provinceId) {
     try {
         console.log('📍 Loading districts for province:', provinceId);
         
-        const token = typeof TokenHelper !== 'undefined' ? TokenHelper.getAccessToken() : null;
-        const headers = { 'Content-Type': 'application/json' };
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        
-        const response = await fetch(
-            `${window.API_BASE_URL || 'http://localhost:8080'}/api/locations/districts?provinceId=${provinceId}`,
-            { headers }
-        );
+        const response = await httpRequest.get(`/api/locations/districts?provinceId=${provinceId}`);
         
         if (!response.ok) throw new Error('Failed to fetch districts');
         
@@ -1617,10 +1590,6 @@ async function findStores() {
             districtId: FindInStoreState.selectedDistrictId
         });
         
-        const token = typeof TokenHelper !== 'undefined' ? TokenHelper.getAccessToken() : null;
-        const headers = { 'Content-Type': 'application/json' };
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        
         // Build query params
         const params = new URLSearchParams({
             skuId: FindInStoreState.currentSkuId
@@ -1634,10 +1603,7 @@ async function findStores() {
             params.append('districtId', FindInStoreState.selectedDistrictId);
         }
         
-        const response = await fetch(
-            `${window.API_BASE_URL || 'http://localhost:8080'}/api/stocks/public/locations?${params}`,
-            { headers }
-        );
+        const response = await httpRequest.get(`${window.API_BASE_URL || 'http://localhost:8080'}/api/stocks/public/locations?${params}`);
         
         if (!response.ok) throw new Error('Failed to fetch stores');
         
@@ -2535,7 +2501,7 @@ async function submitEditReview() {
         }
         
         const url = `${window.API_BASE_URL || 'http://localhost:8080'}/api/reviews/${editReviewState.reviewId}`;
-        const token = TokenHelper.getAccessToken();
+        const token = httpRequest.getAccessToken();
         
         const response = await fetch(url, {
             method: 'PUT',
@@ -2579,6 +2545,166 @@ function openImageModal(imageUrl) {
     modal.appendChild(img);
     document.body.appendChild(modal);
 }
+
+// ==================== SIMILAR PRODUCTS CAROUSEL ====================
+
+const similarProductsCarousel = {
+    currentIndex: 0,
+    products: [],
+    autoPlayInterval: null,
+    isTransitioning: false,
+    
+    init(products) {
+        this.products = products || [];
+        this.currentIndex = 4; // Start at first real product (after clones)
+        this.isTransitioning = false;
+        this.render();
+        this.setupEventListeners();
+        this.startAutoPlay();
+    },
+    
+    render() {
+        const container = document.getElementById('similar-products-container');
+        if (!container) return;
+        
+        if (this.products.length === 0) {
+            container.innerHTML = '<div class="text-center py-8 col-span-full text-gray-500">Không có sản phẩm cùng series</div>';
+            return;
+        }
+        
+        // Show/hide navigation buttons
+        const prevBtn = document.getElementById('prevSimilarBtn');
+        const nextBtn = document.getElementById('nextSimilarBtn');
+        
+        if (this.products.length > 4) {
+            if (prevBtn) prevBtn.classList.remove('hidden');
+            if (nextBtn) nextBtn.classList.remove('hidden');
+        } else {
+            if (prevBtn) prevBtn.classList.add('hidden');
+            if (nextBtn) nextBtn.classList.add('hidden');
+        }
+        
+        // Clone first 4 and last 4 products for infinite loop
+        let allProducts = [];
+        if (this.products.length > 4) {
+            // Add last 4 products at the beginning
+            allProducts = [...this.products.slice(-4), ...this.products, ...this.products.slice(0, 4)];
+        } else {
+            allProducts = this.products;
+        }
+        
+        // Render all products (including clones)
+        container.innerHTML = allProducts.map(product => `
+            <a href="product-detail.html?slug=${product.slug}" class="bg-white dark:bg-surface-dark border border-gray-100 dark:border-gray-800 rounded-xl shadow-soft hover:shadow-lg transition group relative overflow-hidden">
+                <div class="p-4">
+                    <div class="aspect-[4/3] flex items-center justify-center mb-4 overflow-hidden">
+                        <img alt="${product.name}" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300" src="${product.imageUrl}">
+                    </div>
+                    <div class="text-red-600 dark:text-red-400 text-xl font-bold italic mb-1">${formatPrice(product.price)}</div>
+                    <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 line-clamp-2 hover:text-primary dark:hover:text-primary cursor-pointer transition">
+                        ${product.name}
+                    </h3>
+                </div>
+            </a>
+        `).join('');
+        
+        // Apply transform if needed
+        if (this.products.length > 4) {
+            container.style.gridTemplateColumns = `repeat(${allProducts.length}, minmax(0, 1fr))`;
+            container.style.width = `${(allProducts.length / 4) * 100}%`;
+            this.updateTransform(false);
+        }
+    },
+    
+    updateTransform(animate = true) {
+        const container = document.getElementById('similar-products-container');
+        if (!container) return;
+        
+        // Calculate translate based on single item
+        const allProductsLength = this.products.length + 8; // original + 4 clones on each side
+        const itemWidthPercentage = 100 / allProductsLength;
+        const translateX = -(this.currentIndex * itemWidthPercentage);
+        
+        if (animate) {
+            container.style.transition = 'transform 0.5s ease-in-out';
+        } else {
+            container.style.transition = 'none';
+        }
+        
+        container.style.transform = `translateX(${translateX}%)`;
+    },
+    
+    next() {
+        if (this.products.length <= 4 || this.isTransitioning) return;
+        
+        this.isTransitioning = true;
+        this.currentIndex++;
+        this.updateTransform(true);
+        
+        setTimeout(() => {
+            // If we're past the last real product, jump back to the first real product
+            if (this.currentIndex >= this.products.length + 4) {
+                this.currentIndex = 4;
+                this.updateTransform(false);
+            }
+            this.isTransitioning = false;
+        }, 500);
+    },
+    
+    prev() {
+        if (this.products.length <= 4 || this.isTransitioning) return;
+        
+        this.isTransitioning = true;
+        this.currentIndex--;
+        this.updateTransform(true);
+        
+        setTimeout(() => {
+            // If we're before the first real product, jump to the last real product
+            if (this.currentIndex < 4) {
+                this.currentIndex = this.products.length + 3;
+                this.updateTransform(false);
+            }
+            this.isTransitioning = false;
+        }, 500);
+    },
+    
+    startAutoPlay() {
+        if (this.products.length <= 4) return;
+        
+        this.stopAutoPlay();
+        this.autoPlayInterval = setInterval(() => {
+            this.next();
+        }, 2000);
+    },
+    
+    stopAutoPlay() {
+        if (this.autoPlayInterval) {
+            clearInterval(this.autoPlayInterval);
+            this.autoPlayInterval = null;
+        }
+    },
+    
+    setupEventListeners() {
+        const prevBtn = document.getElementById('prevSimilarBtn');
+        const nextBtn = document.getElementById('nextSimilarBtn');
+        
+        if (prevBtn) {
+            prevBtn.onclick = () => {
+                this.prev();
+                this.stopAutoPlay();
+                this.startAutoPlay();
+            };
+        }
+        
+        if (nextBtn) {
+            nextBtn.onclick = () => {
+                this.next();
+                this.stopAutoPlay();
+                this.startAutoPlay();
+            };
+        }
+    }
+};
 
 // ==================== EVENT LISTENERS ====================
 

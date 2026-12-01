@@ -1,4 +1,4 @@
-// Admin Common JavaScript
+﻿// Admin Common JavaScript
 // Sử dụng API_BASE_URL từ config.js
 const BASE_URL = window.API_BASE_URL ? `${window.API_BASE_URL}/api` : 'http://127.0.0.1:8080/api';
 
@@ -51,7 +51,7 @@ async function checkAdminAuth() {
         const isAdmin = await checkAdminRole(token);
         if (!isAdmin) {
             alert('Bạn không có quyền truy cập trang này!');
-            window.location.href = '../../index.html';
+            window.location.href = '/index.html';
             return;
         }
     } catch (error) {
@@ -448,10 +448,9 @@ async function handleLogout() {
             
             // Chờ một chút rồi chuyển trang
             setTimeout(() => {
-                const pathParts = window.location.pathname.split('/');
-                const parentFolder = pathParts[pathParts.length - 2];
-                const isInSubDir = ['stock-transfer', 'branches', 'categories', 'brands', 'add-product', 'manage-products', 'vouchers', 'warehouses', 'stocks', 'stock-transactions', 'purchase-orders', 'orders-management'].includes(parentFolder);
-                // Always use absolute path to avoid incorrect relative resolution
+                // Xóa toàn bộ localStorage
+                localStorage.clear();
+                // Redirect về màn đăng nhập
                 window.location.href = '/modules/auth/auth.html';
             }, 800);
             
@@ -463,11 +462,8 @@ async function handleLogout() {
             // Vẫn xóa localStorage và chuyển trang sau 1 giây
             setTimeout(() => {
                 localStorage.clear();
-                const pathParts = window.location.pathname.split('/');
-                const parentFolder = pathParts[pathParts.length - 2];
-                const isInSubDir = ['stock-transfer', 'branches', 'categories', 'brands', 'add-product', 'manage-products', 'vouchers', 'warehouses', 'stocks', 'stock-transactions', 'purchase-orders', 'orders-management'].includes(parentFolder);
-                const authLink = isInSubDir ? '../../auth/auth.html' : '../auth/auth.html';
-                window.location.href = authLink;
+                // Redirect về màn đăng nhập
+                window.location.href = '/modules/auth/auth.html';
             }, 1000);
         }
     });

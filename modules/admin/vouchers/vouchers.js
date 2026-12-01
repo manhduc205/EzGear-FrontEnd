@@ -1,4 +1,4 @@
-/* ==================== VOUCHERS MODULE JS ==================== */
+﻿/* ==================== VOUCHERS MODULE JS ==================== */
 
 // API Endpoints - Sử dụng từ config.js
 const API_BASE = window.API_BASE_URL || 'http://localhost:8080';
@@ -25,13 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 async function loadVouchers() {
     showLoading();
     try {
-        const response = await fetch(VOUCHER_API, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.get(VOUCHER_API);
 
         if (!response.ok) {
             throw new Error('Không thể tải danh sách voucher');
@@ -66,13 +60,7 @@ async function loadVouchers() {
  */
 async function loadCategories() {
     try {
-        const response = await fetch(CATEGORY_API, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.get(CATEGORY_API);
 
         if (response.ok) {
             const data = await response.json();
@@ -349,23 +337,12 @@ async function saveVoucher(event) {
     
     showLoading();
     try {
-        let url, method;
+        let response;
         if (id) {
-            url = `${API_BASE}/api/voucher/${id}`;
-            method = 'PUT';
+            response = await httpRequest.put(`${API_BASE}/api/voucher/${id}`, voucherData);
         } else {
-            url = `${VOUCHER_API}/create`;
-            method = 'POST';
+            response = await httpRequest.post(`${VOUCHER_API}/create`, voucherData);
         }
-        
-        const response = await fetch(url, {
-            method: method,
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            },
-            body: JSON.stringify(voucherData)
-        });
 
         if (!response.ok) {
             const error = await response.json();
@@ -397,12 +374,7 @@ async function deleteVoucher(id) {
     
     showLoading();
     try {
-        const response = await fetch(`${VOUCHER_API}/${id}`, {
-            method: 'DELETE',
-            headers: {
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.delete(`${VOUCHER_API}/${id}`);
 
         if (!response.ok) {
             throw new Error('Không thể xóa voucher');
@@ -442,14 +414,7 @@ async function searchVouchers() {
     
     showLoading();
     try {
-        const response = await fetch(`${VOUCHER_API}/search`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            },
-            body: JSON.stringify(searchData)
-        });
+        const response = await httpRequest.post(`${VOUCHER_API}/search`, searchData);
 
         if (!response.ok) {
             throw new Error('Không thể tìm kiếm voucher');

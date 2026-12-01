@@ -63,8 +63,8 @@ async function loadBrandsByCategoryId(categoryId) {
     console.log(`🔄 Loading brands from: ${url}`);
     try {
         // Use httpRequest to handle authentication properly
-        const data = await httpRequest(url, { method: 'GET' });
-        // Support payload wrapper or direct array
+        const response = await httpRequest.get(url);
+        const data = await response.json();
         const brands = data.payload || data || [];
         if (Array.isArray(brands) && brands.length > 0) {
             console.log(`✅ Loaded ${brands.length} brands for category ${categoryId}:`, brands);
@@ -91,7 +91,8 @@ async function loadCategoryInfo(categorySlug) {
         
         // Second: Try to get from products API response
         const productsUrl = `${API_BASE_URL}/api/products/public/category/${categorySlug}?page=0&limit=1`;
-        const productsData = await httpRequest(productsUrl, { method: 'GET' });
+        const res = await httpRequest.get(productsUrl);
+        const productsData = await res.json();
         
         if (productsData) {
             const payload = productsData.payload || productsData;
@@ -135,7 +136,8 @@ async function loadProducts(categorySlug, brand = null, sort = '') {
         if (brand) url += `&brand=${encodeURIComponent(brand)}`;
 
         console.log(`📡 Fetching products: ${url}`);
-        const response = await httpRequest(url, { method: 'GET' });
+        const res = await httpRequest.get(url);
+        const response = await res.json();
         
         // Support APIs that return payload or raw array
         if (response && (response.success || response.payload)) {
@@ -337,13 +339,13 @@ function renderProducts() {
                             ? `<span class="price">${formatCurrency(product.price)}</span>` 
                             : '<span class="price contact">Liên hệ</span>'}
                     </div>
-                    ${displayRating ? `<div class="product-rating">${renderStars(displayRating)} <span class="rating-value">${displayRating.toFixed(1)}</span> <span class="review-count">(${reviewCount})</span></div>` : ''}
+                    <div class="product-rating">
+                        ${renderStars(displayRating || 0)}
+                        <span class="rating-value">${displayRating ? displayRating.toFixed(1) : '0.0'}</span>
+                        <span class="review-count">(${reviewCount})</span>
+                    </div>
                 </div>
             </a>
-            <button class="btn-add-cart" onclick="handleAddToCart(${product.id})">
-                <span class="material-symbols-outlined">shopping_cart</span>
-                Thêm vào giỏ
-            </button>
         </div>
     `;
     }).join('');
@@ -477,36 +479,6 @@ function handlePageChange(page) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-/**
- * Handle add to cart
- */
-window.handleAddToCart = async function(productId) {
-    const product = listState.allProducts.find(p => p.id === productId);
-    if (!product) return;
-    
-    try {
-        const response = await httpRequest(`${API_BASE_URL}/api/cart/add`, {
-            method: 'POST',
-            body: JSON.stringify({
-                productId: product.id,
-                quantity: 1
-            })
-        });
-        
-        if (response.success) {
-            showToast('✅ Đã thêm vào giỏ hàng', 'success');
-            // Update cart badge if exists
-            const event = new CustomEvent('cartUpdated');
-            window.dispatchEvent(event);
-        } else {
-            throw new Error(response.message || 'Thêm vào giỏ hàng thất bại');
-        }
-    } catch (error) {
-        console.warn('Add to cart failed:', error);
-        showToast('⚠️ Vui lòng đăng nhập để thêm vào giỏ hàng', 'warning');
-    }
-};
-
 // ==================== INITIALIZATION ====================
 
 /**
@@ -584,7 +556,34 @@ async function initShopList() {
         
         // Get category from URL
         const urlParams = new URLSearchParams(window.location.search);
-        listState.categorySlug = urlParams.get('category') || 'laptop-gaming';
+        let categorySlug = urlParams.get('category');
+        
+        // If using search parameter, convert search text to category slug
+        if (!categorySlug) {
+            const searchParam = urlParams.get('search');
+            if (searchParam) {
+                // Normalize search text to slug format
+                const normalized = searchParam.toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
+                    .replace(/đ/g, 'd')
+                    .replace(/\s+/g, '-'); // Replace spaces with hyphens
+                
+                // Try to find matching category
+                if (CATEGORY_NAMES[normalized]) {
+                    categorySlug = normalized;
+                } else {
+                    // Fallback: try partial match
+                    categorySlug = Object.keys(CATEGORY_NAMES).find(slug => 
+                        normalized.includes(slug) || slug.includes(normalized)
+                    ) || 'laptop-gaming';
+                }
+            } else {
+                categorySlug = 'laptop-gaming';
+            }
+        }
+        
+        listState.categorySlug = categorySlug;
         listState.categoryName = CATEGORY_NAMES[listState.categorySlug] || 'Sản phẩm';
         
         // Update page title

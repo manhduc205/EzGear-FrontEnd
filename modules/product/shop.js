@@ -54,7 +54,8 @@ async function loadCategories() {
     try {
         const url = `${BASE_URL}/api/categories`;
         console.log(`📡 Loading categories from: ${url}`);
-        const data = await httpRequest(url, { method: 'GET' });
+        const response = await httpRequest.get(url);
+        const data = await response.json();
         const apiCategories = data.payload || data || [];
         if (apiCategories.length > 0) {
             shopState.categories = apiCategories;
@@ -77,7 +78,8 @@ async function loadCategories() {
 async function loadAllBrands() {
     try {
         const url = `${BASE_URL}/api/brands`;
-        const data = await httpRequest(url, { method: 'GET' });
+        const response = await httpRequest.get(url);
+        const data = await response.json();
         const apiBrands = data.payload || data || [];
         shopState.allBrands = apiBrands;
         console.log('✅ Brands loaded from API:', shopState.allBrands.length);
@@ -118,7 +120,8 @@ async function loadProductsByCategorySlug(slug, options = {}) {
             url += `&brand=${encodeURIComponent(brand)}`;
         }
         
-        const data = await httpRequest(url, { method: 'GET' });
+        const res = await httpRequest.get(url);
+        const data = await res.json();
         
         if (data.success && data.payload) {
             let allProducts = data.payload.content || [];
@@ -160,7 +163,8 @@ async function loadProductsByCategorySlug(slug, options = {}) {
 async function loadBrandsByCategoryId(categoryId) {
     try {
         const url = `${BASE_URL}/api/brands/${categoryId}`;
-        const data = await httpRequest(url, { method: 'GET' });
+        const res = await httpRequest.get(url);
+        const data = await res.json();
         
         if (data.success && data.payload) {
             const categoryBrands = data.payload || [];
@@ -172,31 +176,6 @@ async function loadBrandsByCategoryId(categoryId) {
     } catch (error) {
         console.error(`❌ Error loading brands for category ${categoryId}:`, error.message);
         return [];
-    }
-}
-
-/**
- * Add item to cart
- */
-async function addToCart(productId, productName, event) {
-    if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-    }
-
-    if (!TokenHelper.isLoggedIn()) {
-        showToast('Vui lòng đăng nhập để thêm vào giỏ hàng', 'warning');
-        setTimeout(() => window.location.href = '../auth/auth.html', 1500);
-        return;
-    }
-
-    try {
-        const url = `${BASE_URL}/api/cart/add`;
-        await httpRequest(url, { method: 'POST', body: JSON.stringify({ productId: productId, quantity: 1 }) });
-        showToast(`Đã thêm "${productName}" vào giỏ hàng!`, 'success');
-        updateCartBadge();
-    } catch (error) {
-        showToast(error.message || 'Không thể thêm vào giỏ hàng', 'error');
     }
 }
 

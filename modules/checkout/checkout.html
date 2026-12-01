@@ -120,12 +120,6 @@
                             <span>Đang tải phương thức vận chuyển...</span>
                         </div>
                         
-                        <!-- No Address State -->
-                        <div class="shipping-no-address" id="shippingNoAddress" style="display: none;">
-                            <i class="fas fa-info-circle"></i>
-                            <span>Vui lòng chọn địa chỉ nhận hàng để xem phí vận chuyển</span>
-                        </div>
-                        
                         <!-- Shipping Services -->
                         <div class="shipping-services" id="shippingServices" style="display: none;">
                             <!-- Services will be rendered here -->
@@ -148,18 +142,6 @@
                                     <div>
                                         <div class="method-name">Thanh toán khi nhận hàng (COD)</div>
                                         <div class="method-desc">Thanh toán bằng tiền mặt khi nhận hàng</div>
-                                    </div>
-                                </div>
-                                <i class="fas fa-check-circle"></i>
-                            </label>
-
-                            <label class="payment-method">
-                                <input type="radio" name="paymentMethod" value="BANK_TRANSFER">
-                                <div class="method-content">
-                                    <i class="fas fa-university"></i>
-                                    <div>
-                                        <div class="method-name">Chuyển khoản ngân hàng</div>
-                                        <div class="method-desc">Chuyển khoản qua QR Code hoặc số tài khoản</div>
                                     </div>
                                 </div>
                                 <i class="fas fa-check-circle"></i>
@@ -424,10 +406,29 @@
         </div>
     </div>
 
+    <!-- Payment Result Modal -->
+    <div class="modal" id="paymentResultModal">
+        <div class="modal-content success" style="text-align: center;">
+            <div id="paymentResultIcon" class="success-icon" style="margin-bottom: 1rem; font-size: 4rem;"></div>
+            <h2 id="paymentResultTitle" style="margin-bottom: 1rem;"></h2>
+            <p style="margin-bottom: 0.5rem;">Mã đơn hàng: <strong id="paymentResultOrderCode">-</strong></p>
+            <p id="paymentResultMessage" style="margin-bottom: 2rem; color: #666;"></p>
+            <div class="success-actions" style="display: flex; gap: 1rem; justify-content: center;">
+                <button class="btn btn-secondary" onclick="window.location.href='../../index.html'">
+                    <i class="fas fa-home"></i> Về Trang Chủ
+                </button>
+                <button class="btn btn-primary" onclick="viewOrderDetailsFromPayment()">
+                    <i class="fas fa-receipt"></i> Xem Đơn Hàng
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="/config.js"></script>
 
     <script src="../../assets/js/core/utils.js"></script>
+    <script src="../../assets/js/core/httpRequest.js"></script>
     <script src="../../assets/js/voucher-modal.js"></script>
     <script src="./checkout.js"></script>
 </body>

@@ -217,17 +217,6 @@
 <button class="absolute left-1 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/30 rounded-full p-1"><span class="material-icons text-sm">chevron_left</span></button>
 <button class="absolute right-1 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/30 rounded-full p-1"><span class="material-icons text-sm">chevron_right</span></button>
 </div>
-<div class="bg-surface-light dark:bg-surface-dark border border-gray-100 dark:border-gray-800 rounded-xl p-3 text-sm">
-<div class="flex items-center gap-2 mb-2">
-<span class="material-icons-outlined text-gray-500">local_shipping</span>
-<span class="font-medium">Thông tin vận chuyển</span>
-</div>
-<div class="text-blue-500 hover:underline cursor-pointer text-xs ml-8 flex items-center">
-<span class="material-icons-outlined text-sm mr-1">location_on</span>
-                        Chọn địa chỉ giao hàng để nhận ưu đãi
-                        <span class="bg-red-600 text-white text-[10px] px-1 ml-2 rounded font-bold">Mới</span>
-</div>
-</div>
 <!-- Find In Store Section -->
 <div class="bg-gray-100 dark:bg-gray-800/50 rounded-xl p-4" id="findInStoreContainer">
     <div class="flex justify-between items-center mb-3">
@@ -453,15 +442,27 @@
 <div class="mt-12">
 <div class="inline-block relative mb-6">
 <div class="bg-primary text-white font-bold text-lg px-6 py-2 uppercase rounded-md relative z-10">
-            SẢN PHẨM TƯƠNG TỰ
+            SẢN PHẨM CÙNG SERIES
         </div>
 <div class="absolute top-full left-4 w-4 h-4 bg-primary rotate-45 -mt-2 z-0"></div>
 </div>
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="similar-products-container">
-    <!-- Similar products will be rendered here by API -->
-    <div class="text-center py-8 col-span-1 sm:col-span-2 lg:col-span-4">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-        <p class="text-gray-500 mt-4">Đang tải sản phẩm tương tự...</p>
+<div class="relative" id="similar-products-wrapper">
+    <!-- Navigation buttons -->
+    <button id="prevSimilarBtn" class="hidden absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 z-10 w-12 h-12 bg-white dark:bg-gray-800 rounded-full shadow-lg hover:shadow-xl transition items-center justify-center border border-gray-200 dark:border-gray-700">
+        <span class="material-icons text-gray-700 dark:text-gray-300">chevron_left</span>
+    </button>
+    <button id="nextSimilarBtn" class="hidden absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 z-10 w-12 h-12 bg-white dark:bg-gray-800 rounded-full shadow-lg hover:shadow-xl transition items-center justify-center border border-gray-200 dark:border-gray-700">
+        <span class="material-icons text-gray-700 dark:text-gray-300">chevron_right</span>
+    </button>
+    
+    <div class="overflow-hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 transition-transform duration-500 ease-in-out" id="similar-products-container">
+            <!-- Similar products will be rendered here by API -->
+            <div class="text-center py-8 col-span-1 sm:col-span-2 lg:col-span-4">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+                <p class="text-gray-500 mt-4">Đang tải sản phẩm cùng series...</p>
+            </div>
+        </div>
     </div>
 </div>
 </div>
@@ -536,6 +537,7 @@
 <script src="/config.js"></script>
 
 <script src="../../assets/js/core/utils.js"></script>
+<script src="../../assets/js/core/httpRequest.js"></script>
 <script src="product-detail.js?v=2"></script>
 <script>
     document.addEventListener('DOMContentLoaded', async () => {

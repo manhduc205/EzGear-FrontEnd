@@ -1,4 +1,4 @@
-/* ==================== CHECKOUT MODULE JS ==================== */
+﻿/* ==================== CHECKOUT MODULE JS ==================== */
 /* Xử lý flow thanh toán với phương thức vận chuyển */
 
 // ==================== STATE MANAGEMENT ====================
@@ -27,10 +27,52 @@ const APPLY_VOUCHER_API = `${BASE_URL}/api/voucher/apply`;
 // ==================== INITIALIZATION ====================
 
 /**
+ * Check for payment result from URL (VNPay)
+ */
+function checkPaymentResult() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const vnpResponseCode = urlParams.get('vnp_ResponseCode');
+    
+    if (vnpResponseCode) {
+        const orderCode = urlParams.get('code');
+        const modal = document.getElementById('paymentResultModal');
+        const iconDiv = document.getElementById('paymentResultIcon');
+        const title = document.getElementById('paymentResultTitle');
+        const message = document.getElementById('paymentResultMessage');
+        const codeEl = document.getElementById('paymentResultOrderCode');
+        
+        // Populate Order Code
+        codeEl.textContent = orderCode || '-';
+        
+        // Define handling for View Order Button
+        window.viewOrderDetailsFromPayment = function() {
+             window.location.href = `../order/order-detail.html?orderCode=${orderCode}`;
+        };
+
+        if (vnpResponseCode === '00') {
+            // Success
+            iconDiv.innerHTML = '<i class="fas fa-check-circle" style="color: #28a745;"></i>';
+            title.textContent = 'Thanh Toán Thành Công!';
+            message.textContent = 'Cảm ơn bạn đã thanh toán. Đơn hàng của bạn đã được xác nhận.';
+        } else {
+            // Failed
+            iconDiv.innerHTML = '<i class="fas fa-times-circle" style="color: #dc3545;"></i>';
+            title.textContent = 'Thanh Toán Thất Bại';
+            message.textContent = 'Giao dịch thanh toán không thành công. Vui lòng thử lại hoặc liên hệ hỗ trợ.';
+        }
+
+        modal.classList.add('show');
+    }
+}
+
+/**
  * Initialize checkout page
  */
 async function initCheckout() {
     console.log('🛒 Initializing checkout...');
+    
+    // Check for payment result
+    checkPaymentResult();
     
     // Check authentication
     if (!TokenHelper.isLoggedIn()) {
@@ -140,9 +182,8 @@ async function initCheckout() {
         // Load user addresses (and auto-select default)
         await loadUserAddresses();
         
-        // Show message to select address first
+        // Hide loading initially
         document.getElementById('shippingLoading').style.display = 'none';
-        document.getElementById('shippingNoAddress').style.display = 'block';
         
     } catch (error) {
         console.error('❌ Init error:', error);
@@ -323,13 +364,7 @@ function updateOrderSummary() {
  */
 async function loadUserAddresses(preSelectedAddressId = null) {
     try {
-        const response = await fetch(ADDRESS_API, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.get('/api/customer-addresses');
         
         if (!response.ok) {
             throw new Error('Không thể tải danh sách địa chỉ');
@@ -424,13 +459,7 @@ async function openAddressModal() {
     addressList.innerHTML = '<div class="loading-addresses"><i class="fas fa-spinner fa-spin"></i> Đang tải...</div>';
     
     try {
-        const response = await fetch(ADDRESS_API, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.get('/api/customer-addresses');
         
         if (!response.ok) {
             throw new Error('Không thể tải danh sách địa chỉ');
@@ -508,13 +537,7 @@ async function deleteAddress(addressId) {
     }
     
     try {
-        const response = await fetch(`${ADDRESS_API}/${addressId}`, {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.delete(`/api/customer-addresses/${addressId}`);
         
         if (!response.ok) {
             throw new Error('Không thể xóa địa chỉ');
@@ -534,7 +557,6 @@ async function deleteAddress(addressId) {
                     <p>Vui lòng chọn địa chỉ nhận hàng</p>
                 </div>
             `;
-            document.getElementById('shippingNoAddress').style.display = 'block';
             document.getElementById('shippingServices').style.display = 'none';
         }
         
@@ -550,13 +572,7 @@ async function deleteAddress(addressId) {
 async function editAddress(addressId) {
     try {
         // Load all addresses
-        const response = await fetch(ADDRESS_API, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.get('/api/customer-addresses');
         
         if (!response.ok) {
             throw new Error('Không thể tải thông tin địa chỉ');
@@ -644,11 +660,7 @@ async function openEditAddressModal(address) {
     // Load location names
     try {
         // Load province name
-        const provincesResponse = await fetch(`${GHN_API}/provinces`, {
-            headers: {
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const provincesResponse = await httpRequest.get(`${GHN_API}/provinces`);
         const provinces = await provincesResponse.json();
         console.log('🌍 Provinces loaded:', provinces.length, 'items');
         console.log('🔍 Sample province:', provinces[0]);
@@ -661,11 +673,7 @@ async function openEditAddressModal(address) {
             editSelectedProvince = { id: province.id, name: province.name };
             
             // Load districts
-            const districtsResponse = await fetch(`${GHN_API}/districts?provinceId=${address.provinceId}`, {
-                headers: {
-                    'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-                }
-            });
+            const districtsResponse = await httpRequest.get(`${GHN_API}/districts?provinceId=${address.provinceId}`);
             const districts = await districtsResponse.json();
             console.log('🏙️ Districts loaded:', districts.length, 'items');
             
@@ -677,11 +685,7 @@ async function openEditAddressModal(address) {
                 editSelectedDistrict = { id: district.id, name: district.name };
                 
                 // Load wards
-                const wardsResponse = await fetch(`${GHN_API}/wards?districtId=${address.districtId}`, {
-                    headers: {
-                        'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-                    }
-                });
+                const wardsResponse = await httpRequest.get(`${GHN_API}/wards?districtId=${address.districtId}`);
                 const wards = await wardsResponse.json();
                 console.log('📍 Wards loaded:', wards.length, 'items');
                 
@@ -745,11 +749,7 @@ async function loadEditProvinces() {
     list.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Đang tải...</div>';
     
     try {
-        const response = await fetch(`${GHN_API}/provinces`, {
-            headers: {
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.get(`${GHN_API}/provinces`);
         
         const provinces = await response.json();
         
@@ -799,11 +799,7 @@ async function loadEditDistricts() {
     list.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Đang tải...</div>';
     
     try {
-        const response = await fetch(`${GHN_API}/districts?provinceId=${editSelectedProvince.id}`, {
-            headers: {
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.get(`${GHN_API}/districts?provinceId=${editSelectedProvince.id}`);
         
         const districts = await response.json();
         
@@ -850,11 +846,7 @@ async function loadEditWards() {
     list.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Đang tải...</div>';
     
     try {
-        const response = await fetch(`${GHN_API}/wards?districtId=${editSelectedDistrict.id}`, {
-            headers: {
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.get(`${GHN_API}/wards?districtId=${editSelectedDistrict.id}`);
         
         const wards = await response.json();
         
@@ -1007,14 +999,7 @@ async function saveEditAddress(event) {
     }
     
     try {
-        const response = await fetch(`${ADDRESS_API}/${addressId}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            },
-            body: JSON.stringify(addressData)
-        });
+        const response = await httpRequest.put(`${ADDRESS_API}/${addressId}`, addressData);
         
         if (!response.ok) {
             throw new Error('Không thể cập nhật địa chỉ');
@@ -1026,11 +1011,7 @@ async function saveEditAddress(event) {
         // If updated address was selected, reload shipping services
         if (checkoutState.selectedAddress?.id === parseInt(addressId)) {
             // Reload address list to get updated data
-            const listResponse = await fetch(ADDRESS_API, {
-                headers: {
-                    'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-                }
-            });
+            const listResponse = await httpRequest.get(ADDRESS_API);
             const listData = await listResponse.json();
             const addresses = listData.payload || listData.data || listData;
             const updatedAddress = addresses.find(addr => addr.id === parseInt(addressId));
@@ -1102,50 +1083,39 @@ function addNewAddress() {
  */
 async function loadShippingServices() {
     if (!checkoutState.selectedAddress) {
-        document.getElementById('shippingNoAddress').style.display = 'block';
         document.getElementById('shippingServices').style.display = 'none';
         return;
     }
     
     // Show loading
-    document.getElementById('shippingNoAddress').style.display = 'none';
     document.getElementById('shippingLoading').style.display = 'block';
     document.getElementById('shippingServices').style.display = 'none';
     
     try {
         // First, get nearest branch based on address
-        // If backend doesn't provide branch API, we can let backend auto-detect in shipping service call
-        const branchResponse = await fetch(`${window.API_BASE_URL || 'http://localhost:8080'}/api/warehouses/nearest?addressId=${checkoutState.selectedAddress.id}`, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
-        
         let branchId = 1; // Fallback to default
         
-        if (branchResponse.ok) {
-            const branchData = await branchResponse.json();
-            branchId = branchData.payload?.id || branchData.id || 1;
-            checkoutState.branchId = branchId;
-            console.log('🏢 Selected branch:', branchId);
-        } else {
-            console.warn('⚠️ Cannot get nearest branch, using default branchId = 1');
-            checkoutState.branchId = 1;
+        try {
+            const branchResponse = await httpRequest.get(`/api/warehouses/nearest?addressId=${checkoutState.selectedAddress.id}`);
+            
+            if (branchResponse.ok) {
+                const branchData = await branchResponse.json();
+                branchId = branchData.payload?.id || branchData.id || 1;
+                checkoutState.branchId = branchId;
+                console.log('🏢 Selected branch:', branchId);
+            } else {
+                console.warn('⚠️ Cannot get nearest branch, using default branchId = 1');
+                checkoutState.branchId = 1;
+            }
+        } catch (branchError) {
+             console.warn('⚠️ Cannot get nearest branch (error), using default branchId = 1', branchError);
+             checkoutState.branchId = 1;
         }
         
         // Gọi API để lấy danh sách dịch vụ vận chuyển
-        const response = await fetch(SHIPPING_SERVICES_API, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            },
-            body: JSON.stringify({
-                branchId: checkoutState.branchId,
-                addressId: checkoutState.selectedAddress.id
-            })
+        const response = await httpRequest.post('/api/shipping/available-services', {
+            branchId: checkoutState.branchId,
+            addressId: checkoutState.selectedAddress.id
         });
         
         if (!response.ok) {
@@ -1280,18 +1250,11 @@ async function loadShippingFee(serviceId) {
     }));
     
     try {
-        const response = await fetch(SHIPPING_FEE_API, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            },
-            body: JSON.stringify({
-                branchId: checkoutState.branchId || 1,
-                addressId: checkoutState.selectedAddress.id,
-                cartItems: cartItems, // 🔥 Gửi đầy đủ cartItems
-                serviceId: serviceId
-            })
+        const response = await httpRequest.post(SHIPPING_FEE_API, {
+            branchId: checkoutState.branchId || 1,
+            addressId: checkoutState.selectedAddress.id,
+            cartItems: cartItems, // 🔥 Gửi đầy đủ cartItems
+            serviceId: serviceId
         });
         
         if (!response.ok) {
@@ -1474,14 +1437,7 @@ async function applyVoucherCode(code) {
         
         console.log('📤 Apply voucher request:', requestBody);
         
-        const response = await fetch(APPLY_VOUCHER_API, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            },
-            body: JSON.stringify(requestBody)
-        });
+        const response = await httpRequest.post(APPLY_VOUCHER_API, requestBody);
         
         if (!response.ok) {
             const error = await response.json();
@@ -1661,14 +1617,7 @@ async function processCheckout() {
         console.log('📤 Placing order:', requestBody);
         
         // 3. API Call
-        const response = await fetch(CHECKOUT_API, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            },
-            body: JSON.stringify(requestBody)
-        });
+        const response = await httpRequest.post(CHECKOUT_API, requestBody);
         
         const data = await response.json();
         

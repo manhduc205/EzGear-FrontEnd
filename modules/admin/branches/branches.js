@@ -1,4 +1,4 @@
-// Branches Management JavaScript
+﻿// Branches Management JavaScript
 const GHN_API = `${window.API_BASE_URL}/api/ghn/location`;
 
 let branches = [];
@@ -302,7 +302,7 @@ async function loadProvinces() {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
+                'Authorization': `Bearer ${httpRequest.getAccessToken()}`
             }
         });
         
@@ -359,7 +359,7 @@ async function loadDistricts(provinceId) {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
+                'Authorization': `Bearer ${httpRequest.getAccessToken()}`
             }
         });
         
@@ -415,7 +415,7 @@ async function loadWards(districtId) {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
+                'Authorization': `Bearer ${httpRequest.getAccessToken()}`
             }
         });
         

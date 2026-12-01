@@ -212,6 +212,6 @@ async function handleLogout() {
         console.error('Logout error:', error);
     } finally {
         localStorage.clear();
-        window.location.href = '../auth/auth.html';
+        window.location.href = '/modules/auth/auth.html';
     }
 }

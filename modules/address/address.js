@@ -1,4 +1,4 @@
-/* ==================== ADDRESS MODULE JS ==================== */
+﻿/* ==================== ADDRESS MODULE JS ==================== */
 /* Quản lý địa chỉ khách hàng - GearVN Theme */
 
 // ==================== API ENDPOINTS ====================
@@ -140,7 +140,7 @@ async function loadProvinces() {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
+                'Authorization': `Bearer ${httpRequest.getAccessToken()}`
             }
         });
         
@@ -208,7 +208,7 @@ async function loadDistricts(provinceId) {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
+                'Authorization': `Bearer ${httpRequest.getAccessToken()}`
             }
         });
         
@@ -271,7 +271,7 @@ async function loadWards(districtId) {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
+                'Authorization': `Bearer ${httpRequest.getAccessToken()}`
             }
         });
         
@@ -414,7 +414,7 @@ async function handleSubmit(e) {
         return;
     }
     
-    const token = TokenHelper.getAccessToken();
+    const token = httpRequest.getAccessToken();
     if (!token) {
         showToast('Vui lòng đăng nhập để thêm địa chỉ', 'warning');
         setTimeout(() => {

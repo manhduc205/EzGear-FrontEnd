@@ -18,12 +18,12 @@ let cartState = {
  */
 async function getCartAPI(provinceId = null) {
     try {
-        const token = TokenHelper.getAccessToken();
+        const token = httpRequest.getAccessToken();
         console.log('🔑 Getting cart with token:', token ? 'exists' : 'missing');
         
         if (!token) {
             console.log('❌ No token, redirecting to login');
-            window.location.href = '/modules/auth/auth.html';
+            httpRequest.redirectToLogin();
             return null;
         }
         
@@ -34,23 +34,11 @@ async function getCartAPI(provinceId = null) {
             url += `?provinceId=${provinceId}`;
         }
         
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            }
-        });
+        const response = await httpRequest.get(url);
 
         console.log('📡 Get cart response:', response.status);
 
         if (!response.ok) {
-            if (response.status === 401) {
-                console.log('🔒 Unauthorized, clearing tokens');
-                TokenHelper.clearTokens();
-                window.location.href = '/modules/auth/auth.html';
-                return null;
-            }
             throw new Error('Không thể tải giỏ hàng');
         }
 
@@ -84,14 +72,7 @@ async function addItemAPI(item, provinceId = null) {
             url += `?provinceId=${provinceId}`;
         }
         
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            },
-            body: JSON.stringify(item)
-        });
+        const response = await httpRequest.post(url, item);
 
         if (!response.ok) {
             const error = await response.json();
@@ -120,13 +101,7 @@ async function updateQuantityAPI(skuId, quantity, provinceId = null) {
             url += `&provinceId=${provinceId}`;
         }
         
-        const response = await fetch(url, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.put(url);
 
         if (!response.ok) {
             const errorText = await response.text();
@@ -164,13 +139,7 @@ async function removeItemAPI(skuId, provinceId = null) {
             url += `?provinceId=${provinceId}`;
         }
         
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.delete(url);
 
         if (!response.ok) {
             throw new Error('Không thể xóa sản phẩm');
@@ -198,13 +167,7 @@ async function removeItemAPI(skuId, provinceId = null) {
  */
 async function clearCartAPI() {
     try {
-        const response = await fetch(`${window.API_BASE_URL || 'http://localhost:8080'}/api/cart/clear`, {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-            }
-        });
+        const response = await httpRequest.delete(`${window.API_BASE_URL || 'http://localhost:8080'}/api/cart/clear`);
 
         if (!response.ok) {
             throw new Error('Không thể xóa giỏ hàng');
@@ -728,22 +691,9 @@ async function applyVoucherCode(code) {
                 let resp;
                 if (url.endsWith('/validate')) {
                     // try POST body pattern
-                    resp = await fetch(url, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-                        },
-                        body: JSON.stringify({ code: voucherCode })
-                    });
+                    resp = await httpRequest.post(url, { code: voucherCode });
                 } else {
-                    resp = await fetch(url, {
-                        method: 'GET',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
-                        }
-                    });
+                    resp = await httpRequest.get(url);
                 }
 
                 if (!resp.ok) {
@@ -769,13 +719,7 @@ async function applyVoucherCode(code) {
             
             try {
                 // Get available vouchers and validate client-side
-                const availableResponse = await fetch(`${window.API_BASE_URL}/api/voucher/available`, {
-                    method: 'GET',
-                    headers: {
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json'
-                    }
-                });
+                const availableResponse = await httpRequest.get(`${window.API_BASE_URL}/api/voucher/available`);
                 
                 if (availableResponse.ok) {
                     const availableData = await availableResponse.json();
@@ -1139,7 +1083,7 @@ function initUserInfo() {
  * Update cart badge in header
  */
 async function updateCartBadge() {
-    if (!TokenHelper.isLoggedIn()) {
+    if (!httpRequest.getAccessToken()) {
         document.getElementById('cartBadge').textContent = '0';
         return;
     }
@@ -1172,18 +1116,7 @@ let locationState = {
  */
 async function fetchLocations() {
     try {
-        const token = TokenHelper.getAccessToken();
-        const headers = {
-            'Content-Type': 'application/json'
-        };
-        
-        if (token) {
-            headers['Authorization'] = `Bearer ${token}`;
-        }
-
-        const response = await fetch(`${window.API_BASE_URL || 'http://localhost:8080'}/api/locations`, {
-            headers: headers
-        });
+        const response = await httpRequest.get(`${window.API_BASE_URL || 'http://localhost:8080'}/api/locations`);
         
         if (!response.ok) throw new Error('Failed to fetch locations');
         
@@ -1232,7 +1165,7 @@ function setupAddressChangeListener() {
         cartState.currentProvinceId = id;
         
         // Only reload if location actually changed and we're logged in
-        if (previousLocationId !== id && TokenHelper.isLoggedIn()) {
+        if (previousLocationId !== id && httpRequest.getAccessToken()) {
             console.log('🔄 Reloading cart with new provinceId:', id);
             showToast(`Đã chọn khu vực: ${name}`, 'success');
             loadCart();
@@ -1256,7 +1189,7 @@ function selectLocation(id, name, close = true) {
     cartState.currentProvinceId = id;
     
     // Only reload if location actually changed and we're logged in
-    if (previousLocationId !== id && TokenHelper.isLoggedIn()) {
+    if (previousLocationId !== id && httpRequest.getAccessToken()) {
         console.log('🔄 Location changed, reloading cart with provinceId:', id);
         loadCart();
     }
@@ -1281,10 +1214,10 @@ function initCart() {
     setupAddressChangeListener();
     
     // Check authentication
-    if (!TokenHelper.isLoggedIn()) {
+    if (!httpRequest.getAccessToken()) {
         showToast('Vui lòng đăng nhập để xem giỏ hàng', 'warning');
         setTimeout(() => {
-            window.location.href = '/modules/auth/auth.html';
+            httpRequest.redirectToLogin();
         }, 1500);
         return;
     }

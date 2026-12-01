@@ -38,17 +38,10 @@ function initPickingModule() {
 // ==================== LOAD ORDERS ====================
 async function loadPickingOrders() {
     try {
-        const token = localStorage.getItem('accessToken');
         const url = `${BASE_URL}/orders/manage/picking`;
         console.log('Loading picking orders from:', url);
         
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            }
-        });
+        const response = await httpRequest.get(url);
         
         if (!response.ok) throw new Error('Failed to load orders');
         
@@ -276,17 +269,10 @@ async function confirmPacking() {
     btnConfirm.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Đang xử lý...</span>';
     
     try {
-        const token = localStorage.getItem('accessToken');
         const url = `${BASE_URL}/orders/update-status/${order.orderCode}?status=SHIPPING`;
         console.log('Confirming packing:', url);
         
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            }
-        });
+        const response = await httpRequest.post(url, {});
         
         if (!response.ok) throw new Error('Failed to confirm packing');
         
