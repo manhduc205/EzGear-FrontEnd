@@ -1,8 +1,9 @@
 {
-    "rewrites": [
+    "redirects": [
         {
             "source": "/",
-            "destination": "/modules/product/shop.html"
+            "destination": "/modules/product/shop.html",
+            "permanent": false
         }
     ]
 }
