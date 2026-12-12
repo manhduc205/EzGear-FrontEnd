@@ -403,7 +403,7 @@ async function fetchReviews(productId, page = 0, limit = 5) {
  */
 async function addToCart(skuId, quantity = 1) {
     try {
-        const token = typeof TokenHelper !== 'undefined' ? httpRequest.getAccessToken() : localStorage.getItem('accessToken');
+        const token = TokenHelper.getAccessToken();
         
         if (!token) {
             showToastNotification('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng', 'error');
@@ -427,13 +427,10 @@ async function addToCart(skuId, quantity = 1) {
             })
         });
         
-        // Handle 403 Forbidden - likely token expired or invalid
-        if (response.status === 403) {
-            console.warn('⚠️ Cart API returned 403 - token may be invalid or expired');
+        if (response.status === 401 || response.status === 403) {
             showToastNotification('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'error');
             // Clear tokens and redirect to login
-            localStorage.removeItem('accessToken');
-            localStorage.removeItem('refreshToken');
+            TokenHelper.clearTokens();
             setTimeout(() => {
                 httpRequest.redirectToLogin();
             }, 1500);
@@ -455,10 +452,7 @@ async function addToCart(skuId, quantity = 1) {
         if (response.ok && (data.success !== false)) {
             showToastNotification('Đã thêm sản phẩm vào giỏ hàng!', 'success');
             
-            // Update cart badge in header
-            if (window.updateCartBadge) {
-                window.updateCartBadge();
-            }
+            window.dispatchEvent(new Event('cartUpdated'));
             return true;
         } else {
             throw new Error(data.message || 'Failed to add to cart');

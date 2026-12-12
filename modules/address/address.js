@@ -140,7 +140,7 @@ async function loadProvinces() {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${httpRequest.getAccessToken()}`
+                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
             }
         });
         
@@ -208,7 +208,7 @@ async function loadDistricts(provinceId) {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${httpRequest.getAccessToken()}`
+                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
             }
         });
         
@@ -271,7 +271,7 @@ async function loadWards(districtId) {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${httpRequest.getAccessToken()}`
+                'Authorization': `Bearer ${TokenHelper.getAccessToken()}`
             }
         });
         
@@ -414,7 +414,7 @@ async function handleSubmit(e) {
         return;
     }
     
-    const token = httpRequest.getAccessToken();
+    const token = TokenHelper.getAccessToken();
     if (!token) {
         showToast('Vui lòng đăng nhập để thêm địa chỉ', 'warning');
         setTimeout(() => {

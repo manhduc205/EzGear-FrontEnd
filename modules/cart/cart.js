@@ -1031,6 +1031,10 @@ async function loadCart() {
                 cartState.items = [];
             }
             
+            window.dispatchEvent(new CustomEvent('cartUpdated', {
+                detail: { items: cartState.items }
+            }));
+
             console.log('✅ Cart items loaded:', cartState.items.length, 'items');
             console.log('First item sample:', cartState.items[0]);
             
@@ -1076,31 +1080,6 @@ function initUserInfo() {
                 Đăng nhập
             </button>
         `;
-    }
-}
-
-/**
- * Update cart badge in header
- */
-async function updateCartBadge() {
-    if (!httpRequest.getAccessToken()) {
-        document.getElementById('cartBadge').textContent = '0';
-        return;
-    }
-    
-    try {
-        const cart = await getCartAPI();
-        if (!cart) {
-            document.getElementById('cartBadge').textContent = '0';
-            return;
-        }
-        
-        const items = cart.items || cart.cartItems || [];
-        const count = items.length || 0;
-        document.getElementById('cartBadge').textContent = count;
-    } catch (error) {
-        console.error('Update cart badge error:', error);
-        document.getElementById('cartBadge').textContent = '0';
     }
 }
 
@@ -1203,9 +1182,6 @@ function initCart() {
     if (typeof ComponentLoader !== 'undefined') {
         ComponentLoader.load('#header-container', '../../components/header.html');
     }
-    
-    // Update cart badge (shared header will call updateCartBadge after loading)
-    updateCartBadge();
     
     // Fetch locations for inventory checking
     fetchLocations();

@@ -179,25 +179,6 @@ async function loadBrandsByCategoryId(categoryId) {
     }
 }
 
-/**
- * Update cart badge count
- */
-async function updateCartBadge() {
-    if (!TokenHelper.isLoggedIn()) return;
-
-    try {
-        const url = `${BASE_URL}/api/cart`;
-        const data = await httpRequest(url, { method: 'GET' });
-        const cart = data.payload || data;
-        const items = cart.items || cart.cartItems || [];
-        const badge = document.getElementById('cartBadge');
-        if (badge) badge.textContent = items.length;
-    } catch (error) {
-        // Silently fail - cart badge is not critical
-        console.debug('Cart badge update skipped:', error.message);
-    }
-}
-
 // ==================== CATEGORY SECTION COMPONENT ====================
 
 /**
@@ -1030,11 +1011,6 @@ async function initShop() {
         
         // Render category sections (main feature)
         await renderCategorySections();
-
-        // Update cart badge
-        if (typeof TokenHelper !== 'undefined' && TokenHelper.isLoggedIn()) {
-            updateCartBadge();
-        }
 
         console.log('✅ EzGear Shop initialized successfully');
     } catch (error) {

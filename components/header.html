@@ -1342,10 +1342,7 @@
                 if (loginButton) loginButton.style.display = 'flex';
                 if (userLoggedIn) userLoggedIn.style.display = 'none';
                 if (userDropdown) userDropdown.classList.remove('show');
-                // Reload cart badge
-                if (window.updateCartBadge) {
-                    window.updateCartBadge();
-                }
+                window.dispatchEvent(new Event('cartUpdated'));
             });
         }
     })();
@@ -1685,57 +1682,50 @@
     
     // ==================== CART BADGE UPDATE ====================
     (function() {
-        // Update cart badge with current cart count
-        async function updateCartBadge() {
+        let updateId = 0;
+
+        async function updateCartBadge(event) {
             const badge = document.getElementById('cartBadge');
             if (!badge) return;
-            
+
+            const currentUpdate = ++updateId;
+            const token = TokenHelper.getAccessToken();
+            if (!token) {
+                badge.textContent = '0';
+                return;
+            }
+
+            let items = event?.detail?.items;
             try {
-                // Check if user is logged in
-                if (typeof TokenHelper !== 'undefined' && TokenHelper.isLoggedIn()) {
-                    const baseUrl = window.API_BASE_URL || 'http://127.0.0.1:8080';
-                    const token = TokenHelper.getAccessToken();
-                    
+                if (!Array.isArray(items)) {
+                    const baseUrl = window.API_BASE_URL || 'http://localhost:8080';
                     const response = await fetch(`${baseUrl}/api/cart`, {
-                        method: 'GET',
+                        cache: 'no-store',
                         headers: {
                             'Authorization': `Bearer ${token}`,
                             'Accept': 'application/json'
                         }
                     });
-                    
-                    if (response.ok) {
-                        const data = await response.json();
-                        const items = data.payload?.items || data.items || [];
-                        const totalItems = items.reduce((sum, item) => sum + (item.quantity || 0), 0);
-                        badge.textContent = totalItems;
-                    } else {
-                        badge.textContent = '0';
-                    }
-                } else {
-                    // Not logged in, show 0
-                    badge.textContent = '0';
+                    if (!response.ok) return;
+
+                    const data = await response.json();
+                    items = data.payload?.items ?? data.items;
+                    if (!Array.isArray(items)) return;
+                }
+
+                if (currentUpdate === updateId && token === TokenHelper.getAccessToken()) {
+                    badge.textContent = items.reduce((total, item) => total + (Number(item.quantity) || 0), 0);
                 }
             } catch (error) {
                 console.error('Error updating cart badge:', error);
-                badge.textContent = '0';
             }
         }
-        
-        // Update cart badge on page load
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', updateCartBadge);
-        } else {
-            updateCartBadge();
-        }
-        
-        // Listen for cart update events
+
         window.addEventListener('cartUpdated', updateCartBadge);
-        
-        // Make function global so other pages can call it
-        window.updateCartBadge = updateCartBadge;
-        
-        console.log('✅ Cart badge initialized');
+        window.addEventListener('pageshow', event => {
+            if (event.persisted) updateCartBadge();
+        });
+        updateCartBadge();
     })();
 </script>
 <script>

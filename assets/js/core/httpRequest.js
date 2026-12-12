@@ -15,8 +15,8 @@
     const pendingRequests = [];
 
     // --- Helpers ---
-    const getAccessToken = () => localStorage.getItem('access_token') || localStorage.getItem('accessToken');
-    const getRefreshToken = () => localStorage.getItem('refresh_token') || localStorage.getItem('refreshToken');
+    const getAccessToken = () => localStorage.getItem('accessToken') || localStorage.getItem('access_token');
+    const getRefreshToken = () => localStorage.getItem('refreshToken') || localStorage.getItem('refresh_token');
     
     // Decode JWT to inspect roles
     const decodeToken = (token) => {
@@ -184,6 +184,7 @@
     hybridHttpRequest.getRefreshToken = getRefreshToken;
     hybridHttpRequest.saveTokens = saveTokens;
     hybridHttpRequest.clearAuth = clearAuth;
+    hybridHttpRequest.redirectToLogin = redirectToLogin;
 
     // Export
     window.httpRequest = hybridHttpRequest;

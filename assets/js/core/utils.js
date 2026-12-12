@@ -39,10 +39,10 @@ const ComponentLoader = {
 // ==================== TOKEN MANAGEMENT ====================
 const TokenHelper = {
   // Lấy access token
-  getAccessToken: () => localStorage.getItem('accessToken'),
+  getAccessToken: () => localStorage.getItem('accessToken') || localStorage.getItem('access_token'),
   
   // Lấy refresh token
-  getRefreshToken: () => localStorage.getItem('refreshToken'),
+  getRefreshToken: () => localStorage.getItem('refreshToken') || localStorage.getItem('refresh_token'),
   
   // Lấy user ID
   getUserId: () => localStorage.getItem('userId'),
@@ -50,20 +50,24 @@ const TokenHelper = {
   // Lưu tokens
   saveTokens: (accessToken, refreshToken, userId) => {
     localStorage.setItem('accessToken', accessToken);
+    localStorage.setItem('access_token', accessToken);
     localStorage.setItem('refreshToken', refreshToken);
+    localStorage.setItem('refresh_token', refreshToken);
     localStorage.setItem('userId', userId);
   },
   
   // Xóa tokens
   clearTokens: () => {
     localStorage.removeItem('accessToken');
+    localStorage.removeItem('access_token');
     localStorage.removeItem('refreshToken');
+    localStorage.removeItem('refresh_token');
     localStorage.removeItem('userId');
   },
   
   // Kiểm tra đã đăng nhập chưa
   isLoggedIn: () => {
-    return !!localStorage.getItem('accessToken');
+    return !!TokenHelper.getAccessToken();
   },
   
   // Lấy thông tin user từ localStorage
@@ -281,7 +285,7 @@ function showToast(message, type = 'info', duration = 3000) {
         position: fixed;
         top: 20px;
         right: 20px;
-        z-index: 10000;
+        z-index: 100000;
         display: flex;
         flex-direction: column;
         gap: 12px;
