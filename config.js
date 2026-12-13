@@ -12,8 +12,8 @@
 // const PRODUCTION_WEB_URL = "http://localhost:5500";
 
 // ✅ DEVELOPMENT & PRODUCTION URLs
-const PRODUCTION_API_URL = "https://ezgear.duckdns.org"; // Domain VPS chạy Backend của bạn
-const PRODUCTION_WEB_URL = "window.location.origin";  // Thay bằng domain Vercel thực tế của bạn (hoặc window.location.origin)
+const PRODUCTION_API_URL = "https://dragon-reload-entrepreneurs-tail.trycloudflare.com";
+const PRODUCTION_WEB_URL = window.location.origin;
 // ✅ AUTO-DETECT ENVIRONMENT
 const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 const isDevelopment = isLocalhost;
